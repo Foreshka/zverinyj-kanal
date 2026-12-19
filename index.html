@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Звериный канал</title>
+<meta name="claude:search" content="First playable version of a cozy isometric pixel-art browser game about a young animal blogger. A full day loop: leave the room, scroll an isometric forest, clean up litter, place food and items from the inventory, earn a shy wildcat's trust step by step, heal a hurt bird, film animals through a camera viewfinder, go home, edit a video from the clips on the computer, watch views, money and subscribers grow, get applause achievements at 100, 1000 and 10000 subscribers, and sleep to start the next day. Chiptune sounds, autosave, Russian, English and Finnish.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Handjet:wght@500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+ <div id="hud" hidden>
+  <span class="chip" id="cMoney" title="coins"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f2b632" stroke="#a8740e" stroke-width="2"/><rect x="11" y="7" width="2" height="10" fill="#a8740e"/></svg><span id="money">0</span></span>
+  <button class="chip" id="cView" aria-label="views"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="#fff" stroke="#3a2312" stroke-width="1.6"/><circle cx="12" cy="12" r="3.6" fill="#4391cf"/><circle cx="12" cy="12" r="1.6" fill="#1e2a33"/></svg><span id="views">0</span></button>
+  <button class="chip" id="cSubs" aria-label="subscribers"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="#e2574c"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg><span id="subs">0</span></button>
+  <span class="sp"></span><span id="day"></span>
+  <button id="mbtn" aria-label="menu">≡</button>
+ </div>
+ <div id="stage">
+  <canvas id="cv" width="480" height="270"></canvas>
+  <div id="labels"></div>
+  <div id="flash"></div>
+  <div class="hint-ar fo" id="hL">‹</div><div class="hint-ar fo" id="hR">›</div><div class="hint-ar fo" id="hU">˄</div><div class="hint-ar fo" id="hD">˅</div>
+  <div id="modeTip" class="ov" hidden></div>
+  <div id="tip" hidden></div>
+  <div id="trash" class="ov" hidden aria-label="trash"><svg viewBox="0 0 24 24"><path d="M6 8c0-2 2-3 3-3l1 2h4l1-2c1 0 3 1 3 3l1 12c0 1-1 2-2 2H7c-1 0-2-1-2-2z" fill="#4b5a63" stroke="#232b30" stroke-width="1.4"/><path d="M10 7c0-2 4-2 4 0" fill="none" stroke="#232b30" stroke-width="1.4"/><path d="M9 12v6M12 12v6M15 12v6" stroke="#7a8b95" stroke-width="1.2"/></svg><i id="trashN">0</i></div>
+  <div id="inv" class="ov" hidden></div>
+  <div id="bar" hidden>
+   <button id="tInv"><svg viewBox="0 0 24 24"><path d="M6 9c0-3 2-5 6-5s6 2 6 5v11c0 1-1 2-2 2H8c-1 0-2-1-2-2z" fill="#c98b4a" stroke="#6b3f22" stroke-width="1.5"/><path d="M8 13h8v5H8z" fill="#e0a868" stroke="#6b3f22" stroke-width="1.2"/></svg><span data-i="inv"></span></button>
+   <button id="tCam" class="cam fo"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="13" rx="3" fill="#fff" stroke="#6b3f22" stroke-width="1"/><rect x="8" y="4" width="8" height="4" rx="1" fill="#fff" stroke="#6b3f22" stroke-width="1"/><circle cx="12" cy="13.5" r="4.2" fill="#e2574c"/><circle cx="12" cy="13.5" r="2" fill="#4a2a15"/></svg><span data-i="cam"></span></button>
+   <button id="tGo" class="cam ho"><svg viewBox="0 0 24 24"><path d="M12 2l6 9h-3l4 6h-5v5h-4v-5H5l4-6H6z" fill="#5fa548" stroke="#2e5a22" stroke-width="1.3"/></svg><span data-i="toForest"></span></button>
+   <button id="tExam" class="fo"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="#bfe6f2" stroke="#6b3f22" stroke-width="2"/><path d="M14.5 14.5L21 21" stroke="#6b3f22" stroke-width="3" stroke-linecap="round"/><path d="M7 9a3 3 0 013-3" stroke="#fff" stroke-width="1.5" fill="none"/></svg><span data-i="exam"></span></button>
+   <button id="tHome" class="home fo"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7" fill="none" stroke="#6b3f22" stroke-width="2"/><path d="M5 10h14v11H5z" fill="#f2c94c" stroke="#6b3f22" stroke-width="1.5"/><path d="M10 21v-6h4v6" fill="#c0503c" stroke="#6b3f22" stroke-width="1.2"/></svg><span data-i="home"></span></button>
+  </div>
+  <div id="menu" class="screen" hidden>
+   <h1 data-i="title"></h1>
+   <div class="panel"><p class="tag" data-i="tag"></p>
+    <div class="col"><button id="bNew" class="go" data-i="newGame"></button><button id="bCont" data-i="cont"></button><button id="bLoad" data-i="loadG"></button>
+     <div class="langs"><span data-i="lang"></span><button data-l="ru">RU</button><button data-l="en">EN</button><button data-l="fi">FI</button></div></div>
+    <p class="small" data-i="ver"></p></div>
+  </div>
+  <div id="newg" class="screen" hidden>
+   <div class="panel"><h2 data-i="newT"></h2>
+    <div class="who"><canvas id="pv" width="44" height="56"></canvas><div class="gender"><button id="gB" data-i="boy"></button><button id="gG" data-i="girl"></button></div></div>
+    <div class="row"><label for="iname" data-i="name"></label><input id="iname" maxlength="14" autocomplete="off"></div>
+    <div class="row"><label for="ichan" data-i="channel"></label><input id="ichan" maxlength="22" autocomplete="off"></div>
+    <div class="acts"><button id="bBack" data-i="back"></button><button id="bStart" class="red" data-i="start"></button></div></div>
+  </div>
+  <div id="ach" hidden></div>
+  <div id="modal" hidden><div class="panel" role="dialog" aria-modal="true"><button id="mx" aria-label="close">×</button><div id="mbody"></div></div></div>
+  <div id="toast" role="status"></div>
+  <div id="loading" data-i="loading"></div>
+ </div>
+</div>
+<div id="fade"></div>
+<img id="ghost" alt="" hidden>
+<script src="js/texts.js"></script>
+<script src="js/map-art.js"></script>
+<script src="js/room-art.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/closeup-art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/tracks.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/channel.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/input.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/windows.js"></script>
+<script src="js/closeup.js"></script>
+<script src="js/room.js"></script>
+<script src="js/loop.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
