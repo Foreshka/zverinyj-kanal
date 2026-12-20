@@ -17,6 +17,7 @@
   <button class="chip" id="cView" aria-label="views"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="#fff" stroke="#3a2312" stroke-width="1.6"/><circle cx="12" cy="12" r="3.6" fill="#4391cf"/><circle cx="12" cy="12" r="1.6" fill="#1e2a33"/></svg><span id="views">0</span></button>
   <button class="chip" id="cSubs" aria-label="subscribers"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="#e2574c"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg><span id="subs">0</span></button>
   <span class="sp"></span><span id="day"></span>
+  <button id="hlogB" aria-label="hints"><svg viewBox="0 0 24 24"><path d="M4 4h16c1 0 2 1 2 2v9c0 1-1 2-2 2h-8l-5 5v-5H4c-1 0-2-1-2-2V6c0-1 1-2 2-2z" fill="#fff" stroke="#6b3f22" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="10.5" r="1.5" fill="#6b3f22"/><circle cx="12" cy="10.5" r="1.5" fill="#6b3f22"/><circle cx="16.5" cy="10.5" r="1.5" fill="#6b3f22"/></svg></button>
   <button id="mbtn" aria-label="menu">≡</button>
  </div>
  <div id="stage">
@@ -44,11 +45,13 @@
   </div>
   <div id="newg" class="screen" hidden>
    <div class="panel"><h2 data-i="newT"></h2>
-    <div class="who"><canvas id="pv" width="44" height="56"></canvas><div class="gender"><button id="gB" data-i="boy"></button><button id="gG" data-i="girl"></button></div></div>
+    <div class="who"><canvas id="pv" width="44" height="62"></canvas><div class="gender"><button id="gB" data-i="boy"></button><button id="gG" data-i="girl"></button></div></div>
+    <div id="looks" class="looks"></div>
     <div class="row"><label for="iname" data-i="name"></label><input id="iname" maxlength="14" autocomplete="off"></div>
     <div class="row"><label for="ichan" data-i="channel"></label><input id="ichan" maxlength="22" autocomplete="off"></div>
     <div class="acts"><button id="bBack" data-i="back"></button><button id="bStart" class="red" data-i="start"></button></div></div>
   </div>
+  <button id="hintB" hidden></button>
   <div id="ach" hidden></div>
   <div id="modal" hidden><div class="panel" role="dialog" aria-modal="true"><button id="mx" aria-label="close">×</button><div id="mbody"></div></div></div>
   <div id="toast" role="status"></div>
@@ -61,21 +64,29 @@
 <script src="js/map-art.js"></script>
 <script src="js/room-art.js"></script>
 <script src="js/sprites.js"></script>
+<script src="js/rare-art.js"></script>
 <script src="js/closeup-art.js"></script>
+<script src="js/closeup-art2.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/data.js"></script>
 <script src="js/state.js"></script>
 <script src="js/animals.js"></script>
 <script src="js/tracks.js"></script>
+<script src="js/rare.js"></script>
+<script src="js/otter.js"></script>
+<script src="js/fox.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/camera.js"></script>
 <script src="js/channel.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/zoom.js"></script>
 <script src="js/input.js"></script>
 <script src="js/cards.js"></script>
+<script src="js/hero.js"></script>
 <script src="js/windows.js"></script>
 <script src="js/closeup.js"></script>
 <script src="js/room.js"></script>
+<script src="js/hints.js"></script>
 <script src="js/loop.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/main.js"></script>

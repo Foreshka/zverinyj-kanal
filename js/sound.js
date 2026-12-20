@@ -20,6 +20,8 @@ const SND={ac:null,on:true,noise:null,
   case'squeak':for(let i=0;i<5;i++)T.tone('triangle',1700+Math.random()*400,1300,.04,.045,i*.07);break;
   case'climb':for(let i=0;i<6;i++)T.hiss(.035,.1,'bandpass',1900+(i%2)*500,2,i*.11);break;
   case'sniff':for(let i=0;i<3;i++)T.hiss(.06,.18,'bandpass',1400,3,i*.12);break;
+  case'splash':T.hiss(.22,.22,'lowpass',1300);T.hiss(.14,.14,'bandpass',2400,1.5,.06);T.tone('sine',420,180,.12,.05,.03);break;
+  case'yip':T.tone('triangle',900,1500,.07,.05);T.tone('triangle',1400,800,.1,.05,.09);break;
   case'coin':T.tone('square',988,0,.06,.05);T.tone('square',1319,0,.12,.05,.06);break;
   case'pop':T.tone('triangle',500,950,.07,.12);break;
   case'place':T.hiss(.06,.2,'lowpass',500);T.tone('triangle',220,140,.08,.12);break;

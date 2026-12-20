@@ -2,9 +2,9 @@
 'use strict';
 /* s — крутость карточки от 0 до 10: каждая единица даёт +5% просмотров; need — сколько нужно подписчиков, чтобы открыть */
 const CARDS=[
- {id:'cvPlain',c:'cover',s:3,need:0},{id:'cvName',c:'cover',s:5,need:30},{id:'cvSun',c:'cover',s:7,need:150},{id:'cvGold',c:'cover',s:9,need:600},
- {id:'vFx',c:'voice',s:4,need:50},{id:'vVoice',c:'voice',s:5,need:100},{id:'vJingle',c:'voice',s:6,need:250},{id:'vMelody',c:'voice',s:8,need:500},
- {id:'mShock',c:'memes',s:5,need:300},{id:'mToast',c:'memes',s:7,need:700},{id:'mCool',c:'memes',s:9,need:1500}
+ {id:'cvPlain',c:'cover',s:3,need:0},{id:'cvName',c:'cover',s:5,need:60},{id:'cvSun',c:'cover',s:7,need:300},{id:'cvGold',c:'cover',s:9,need:1200},
+ {id:'vFx',c:'voice',s:4,need:100},{id:'vVoice',c:'voice',s:5,need:200},{id:'vJingle',c:'voice',s:6,need:500},{id:'vMelody',c:'voice',s:8,need:1000},
+ {id:'mShock',c:'memes',s:5,need:600},{id:'mToast',c:'memes',s:7,need:1400},{id:'mCool',c:'memes',s:9,need:3000}
 ];
 const CARDCATS=['cover','voice','memes'],cardBy=id=>CARDS.find(k=>k.id===id),cardMult=k=>1+.05*k.s;
 

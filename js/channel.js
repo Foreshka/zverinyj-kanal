@@ -17,6 +17,12 @@ function achTick(){if(achOn||!achQ.length||!S)return;const a=achQ.shift();achOn=
  el.innerHTML=`<div class="trophy">🏆</div><b>${t('achT',{n:fmt(a)})}</b><span>${t('achS')}</span><div class="conf">${Array.from({length:28},(_,i)=>`<i style="left:${Math.random()*100}%;animation-delay:${Math.random()*.6}s;background:${pick(['#e2574c','#ffd36b','#5fa548','#4391cf','#f29bc4'])}"></i>`).join('')}</div>`;
  el.hidden=false;SND.play('applause');const close=()=>{el.hidden=true;achOn=0};el.onclick=close;setTimeout(close,4600)}
 
+/* ---------- the same animals again: how many similar videos in a row have been before ----------
+   a new animal or a new behaviour on the best shot brings the interest back */
+const clipKey=c=>c.a+':'+c.st,bestClip=a=>a.slice().sort((p,q)=>q.v-p.v)[0];
+function boredN(clips){const old=S.videos.slice(1-BORED.length).reverse(),key=clipKey(bestClip(clips));if(!old.some(v=>v.p&&v.p.includes(key)))return 0;
+ let n=0;for(const v of old){if(!v.p||clips.some(c=>!v.p.some(k=>k.startsWith(c.a+':'))))break;n++}return n}
+
 /* ---------- study points ---------- */
 const SPMAX=6,SPMS=20*60000;
 function tickSP(){if(!S)return;const n=Date.now();if(S.sp>=SPMAX){S.spT=n;return}const k=Math.floor((n-S.spT)/SPMS);if(k>0){S.sp=Math.min(SPMAX,S.sp+k);S.spT+=k*SPMS}}

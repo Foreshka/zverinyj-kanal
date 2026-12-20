@@ -10,24 +10,27 @@ function vnoise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;con
 function fbm(x,y){return vnoise(x,y)*.6+vnoise(x*2.1+7,y*2.1+3)*.3+vnoise(x*4.3+1,y*4.3+9)*.1}
 function hex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
 
-const N=36;
+const N=44,N0=36; // размер карты; N0 — старый размер: внутри него всё стоит там же, где раньше
 // ---------- terrain ----------
 function inPlateau(i,j){ if(i<0||j<0)return false; const n=(fbm(i*.35,j*.35)-.5)*3.2; return (i/11)**2+(j/13)**2 < 1 + n*.12 && i<12.5 && j<14.5 }
-function pondD(i,j){const n=(fbm(i*.5+20,j*.5)-.5)*.45;return Math.hypot((i-24.5)/4.6,(j-10)/3.4)+n}
+const POND=[24.5,10],LOG={a:[18.1,10.1],b:[21.9,10.1],h:17}; // пруд и бревно-горка: верхний конец, нижний конец в воде, высота
+function pondD(i,j,old){const n=(fbm(i*.5+20,j*.5)-.5)*.45;return Math.hypot((i-POND[0])/(old?4.6:5.4),(j-POND[1])/(old?3.4:4.1))+n}
 function streamD(i,j){ if(i<26)return 9; const c=10.5+1.6*Math.sin(i*.45)+(i-26)*.25; return Math.abs(j-c)/ (0.55+ (fbm(i*.6,5)-.5)*.3) }
-const MC=[1.6,33.4];
+const MC=[1.6,33.4],MTN=[1.9,35]; // каменный холм с пещерой и место рисунка скалы
 function inMound(i,j){ if(i<0||j<0)return false; const n=(fbm(i*.5+70,j*.5+30)-.5)*2.4; return Math.hypot((i-MC[0])/2.6,(j-MC[1])/2.4) < 1 + n*.15 }
 const PATH=[[0,23],[5,22.5],[9,21],[13,18.5],[17,16.5],[19.5,15]];
-const PATH2=[[13,18.5],[16,24],[20,28],[25,31],[30,33],[36,34]];
+const PATH2=[[13,18.5],[16,24],[20,28],[25,31],[30,33],[36,34]],PATH3=[[36,34],[40,35.5],[44,36]];
+const GLADE=[37.4,22],DENS=[[39.4,29.6],[29.6,39.2],[12.6,39.4]]; // новая поляна и укрытия в новой части леса
 function segD(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];let t=((px-a[0])*dx+(py-a[1])*dy)/(dx*dx+dy*dy);t=Math.max(0,Math.min(1,t));return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy)}
-function pathD(i,j){let d=99;for(const P of [PATH,PATH2])for(let k=0;k<P.length-1;k++)d=Math.min(d,segD(i,j,P[k],P[k+1]));return d+(fbm(i*.8+40,j*.8)-.5)*.5}
-function terrain(i,j){
+function pathD(i,j,old){let d=99;for(const P of old?[PATH,PATH2]:[PATH,PATH2,PATH3])for(let k=0;k<P.length-1;k++)d=Math.min(d,segD(i,j,P[k],P[k+1]));return d+(fbm(i*.8+40,j*.8)-.5)*.5}
+function terrain(i,j,old){
   if(inPlateau(i,j))return 'plat';
   if(inMound(i,j))return 'mound';
-  const w=Math.min(pondD(i,j),streamD(i,j));
+  const w=Math.min(pondD(i,j,old),streamD(i,j));
   if(w<1)return 'water';
   if(w<1.18)return 'sand';
-  if(pathD(i,j)<.75)return 'path';
+  if(pathD(i,j,old)<.75)return 'path';
+  if(!old&&Math.hypot(i-GLADE[0],j-GLADE[1])<3.2+(fbm(i*.9,j*.9)-.5)*2)return 'meadow';
   const m=fbm(i*.22+50,j*.22+11);
   if(m>.63)return 'meadow';
   if(m<.36)return 'dark';
@@ -287,17 +290,37 @@ function render(TH,opts={}){
     stone(cx0+12,y+3,4,4,rnd,true);stone(cx0-10,y+4,3,3,rnd,false);stone(x+40,y+1,6,5,rnd,true);
     ctx.restore();
   }
+  // big tree that fell long ago: roots on the left, broken branches
+  function fallen(x,y,rnd){shadow(x,y+3,34);const P0=[x-30,y-6],P1=[x+34,y+6];
+    for(let k=0;k<=66;k++){const f=k/66,r=7-f*3.4,px=P0[0]+(P1[0]-P0[0])*f,py=P0[1]+(P1[1]-P0[1])*f;disc(px,py,Math.round(r)+1,'#2c1b10')}
+    for(let k=0;k<=66;k++){const f=k/66,r=7-f*3.4,px=P0[0]+(P1[0]-P0[0])*f,py=P0[1]+(P1[1]-P0[1])*f;disc(px,py,Math.round(r),'#5d3c24');R(px,py-r+1,1,2,'#8f6140');if(k%3===0)R(px,py-1,2,1,'#4a2e1b');if(hash(k,3)>.72)R(px-1,py-r,3,2,hash(k,5)>.5?'#5c8f3a':'#7cbd52')}
+    for(const [a,l] of [[-2.6,15],[-2.1,13],[2.5,12],[3.1,15],[2.0,8]])line(P0[0],P0[1],P0[0]+Math.cos(a)*l,P0[1]+Math.sin(a)*l*.9,3,'#4a2e1b');
+    disc(P0[0],P0[1],6,'#6b4529');disc(P0[0],P0[1],4,'#4a2e1b');
+    line(x+2,y-5,x+10,y-22,3,'#5d3c24');line(x+6,y-14,x+15,y-18,2,'#5d3c24');line(x+18,y-2,x+22,y-13,2,'#5d3c24');line(x+10,y-22,x+8,y-28,1,'#5d3c24');
+    ell(P1[0],P1[1],3,3,'#d1a56f');P(P1[0],P1[1],'#9a6c40');amanita(x-12,y+9);chanterelles(x+12,y+12,rnd)}
+  // the log by the pond: one end lies on stones, the other one is in the water
+  function slidelog(){const [ax,ay0]=toScreen(...LOG.a),[bx,by]=toScreen(...LOG.b),ay=ay0-LOG.h;const pr=mulberry32(5);
+    ctx.globalAlpha=.28;ell((ax+bx)/2-6,(ay0+by)/2+2,24,5,'#10260c');ctx.globalAlpha=1;
+    stone(ax+1,ay0+3,9,13,pr,true);stone(ax+12,ay0+6,5,7,pr,false);
+    for(let k=0;k<=70;k++){const f=k/70;disc(ax+(bx-ax)*f,ay+(by-ay)*f,6,'#2c1b10')}
+    for(let k=0;k<=70;k++){const f=k/70,px=ax+(bx-ax)*f,py=ay+(by-ay)*f;disc(px,py,5,'#6a4529');R(px,py-5,2,2,'#a87a50');if(k%4===0)R(px-1,py,3,1,'#4f321d');if(k%7===3)R(px,py+3,2,1,'#4a2e1b')}
+    ell(ax-1,ay,3,5,'#d1a56f');ell(ax-1,ay,1,3,'#9a6c40');R(ax+14,ay+4,4,2,'#5c8f3a');R(ax+30,ay+14,5,2,'#7cbd52');
+    for(let k=0;k<3;k++)R(bx-6+k*5,by+4+(k%2),4,1,'#a8d4f0')}
   function butterfly(x,y){const yy=y-SY(10);P(x-1,yy,'#f5b13a');P(x+1,yy,'#f5b13a');P(x-1,yy-1,'#ffd36b');P(x+1,yy-1,'#ffd36b');P(x,yy,'#3a2312')}
   function sign(x,y){shadow(x,y,4);R(x,y-SY(12),2,SY(12),'#6b3f22');R(x-5,y-SY(13),12,5,'#c8935a');R(x-5,y-SY(13)+4,12,1,'#6b3f22');R(x-3,y-SY(13)+2,8,1,'#6b3f22')}
   function feeder(x,y){shadow(x,y,4);const h=SY(14);R(x,y-h,2,h,'#6b3f22');R(x-4,y-h-8,10,8,'#c8935a');R(x+3,y-h-8,3,8,'#a0703f');disc(x,y-h-4,1,'#3a2312');
     for(let r=0;r<5;r++)R(x-5+r,y-h-9-r,12-2*r,1,r%2?'#a0512e':'#c0603a');}
 
   // ---------- placement ----------
-  const rnd=mulberry32(opts.seed||7);
+  const rnd0=mulberry32(opts.seed||7);
   const objs=[];const taken=[];let CAVE=[0,0];
+  let rnd=rnd0;
   const free=(i,j,r)=>taken.every(t=>Math.hypot(t[0]-i,t[1]-j)>r+t[2]);
-  const add=(i,j,f,r,extra)=>{taken.push([i,j,r]);objs.push({i,j,f,extra})};
-  const T=(i,j)=>(i<0||j<0||i>=N||j>=N)?'out':inMound(i,j)?'water':terrain(i,j);
+  const add=(i,j,f,r,extra)=>{const o={i,j,f,extra};taken.push([i,j,r,o]);objs.push(o)};
+  const front=(i,j,c,d,w)=>{const dd=i+j-c[0]-c[1];return dd>0&&dd<d&&Math.abs(i-j-c[0]+c[1])<w}; // место перед поляной или прудом: высокие деревья там закрыли бы вид
+  let old=1,M=N0; // сначала старая часть карты, точно как раньше
+  const T=(i,j)=>(i<0||j<0||i>=M||j>=M)?'out':inMound(i,j)?'water':terrain(i,j,old);
+  const inOld=(i,j)=>i<N0-1.5&&j<N0-1.5;
   // fixed hero objects
   add(19.6,14.4,'sign',.6);add(15.2,12.8,'feeder',.6);
   add(16.8,17.2,'hedgehog',.5);add(12.3,15.9,'squirrel',.4);
@@ -311,7 +334,7 @@ function render(TH,opts={}){
   for(let k=0;k<9;k++){const a=k/9*6.283;add(28.6+Math.cos(a)*1.0,29.0+Math.sin(a)*1.0,k%3?'amanita':'boletus',.15)}
   taken.push([28.6,29.0,.9]);
   // cave in the rocky mound (front edge)
-  {let ci=MC[0],cj=MC[1];while(inMound(ci,cj)){ci+=.05;cj+=.05} add(Math.min(MC[0]+1.6,N-1),Math.min(MC[1]+1.6,N-.5),'mountain',.1);CAVE=[ci,cj]; taken.push([ci-.8,cj-.8,1.0]);taken.push([ci+.8,cj+.8,1.8]);
+  {let ci=MC[0],cj=MC[1];while(inMound(ci,cj)){ci+=.05;cj+=.05} add(MC[0]+1.6,MC[1]+1.6,'mountain',.1);CAVE=[ci,cj]; taken.push([ci-.8,cj-.8,1.0]);taken.push([ci+.8,cj+.8,1.8]);
    for(let a=-.6;a<=2.2;a+=.25){let pi=MC[0],pj=MC[1];while(inMound(pi,pj)){pi+=Math.cos(a)*.05;pj+=Math.sin(a)*.05} taken.push([pi+Math.cos(a)*.9,pj+Math.sin(a)*.9,1.1])}
    }
   // old giant oak with owl in a hollow
@@ -323,33 +346,45 @@ function render(TH,opts={}){
   add(17.4,13.0,'oaknest',1.1,{s:1.15});
   add(21.2,16.2,'bird',.3);add(11.2,20.5,'bird',.3);
   // big trees: border forest + scattered
-  for(let n=0;n<6000;n++){const i=rnd()*N,j=rnd()*N;const e=Math.min(i,j,N-i,N-j);const t=T(i,j);
-    if(t==='water'||t==='sand'||t==='path')continue; if(pathD(i,j)<1.3)continue;
+  const trees1=cnt=>{for(let n=0;n<cnt;n++){const i=rnd()*M,j=rnd()*M;const e=Math.min(i,j,M-i,M-j);if(!old&&inOld(i,j))continue;const t=T(i,j);
+    if(t==='water'||t==='sand'||t==='path')continue; if(pathD(i,j,old)<1.3)continue;if(!old&&(Math.hypot(i-GLADE[0],j-GLADE[1])<3.4||front(i,j,GLADE,7.5,3.6)))continue;
     if(i>13&&i<23&&j>12&&j<21&&e>4)continue; // keep clearing open for the main view
     {const dd=(i+j)-(CAVE[0]+CAVE[1]),ds=Math.abs((i-j)-(CAVE[0]-CAVE[1]));if(dd>-1&&dd<7&&ds<2.6)continue;}
     const prob=e<2.5?.9: t==='dark'?.10: t==='meadow'?.015:.04;
     if(rnd()>prob)continue; const r=e<2.5?.75:1.15; if(!free(i,j,r))continue;
     const q=rnd();const kind=t==='plat'?(q<.35?'pine':q<.6?'spruce':q<.85?'birch':'snag'): e<2.5?(q<.4?'spruce':q<.65?'pine':q<.85?'oak':'elm'): t==='dark'?(q<.3?'spruce':q<.5?'pine':q<.7?'elm':q<.9?'oak':'snag'):
       (q<.25?'oak':q<.42?'linden':q<.52?'birch':q<.6?'apple':q<.67?'maple':q<.75?'elm':q<.83?'pine':q<.9?'spruce':'snag');
-    add(i,j,kind,r*.8,{s:.85+rnd()*.4,house:rnd()<.14,emptyNest:rnd()<.12});}
+    add(i,j,kind,r*.8,{s:.85+rnd()*.4,house:rnd()<.14,emptyNest:rnd()<.12});}};trees1(6000);
   // medium
   const med=[['bush',.35],['bushb',.12],['bushf',.08],['rock',.13],['stump',.08],['log',.06],['fern',.18]];
-  for(let n=0;n<9000;n++){const i=rnd()*N,j=rnd()*N;const t=T(i,j);const e=Math.min(i,j,N-i,N-j);if(e<1.2)continue;
+  const med1=cnt=>{for(let n=0;n<cnt;n++){const i=rnd()*M,j=rnd()*M;if(!old&&inOld(i,j))continue;const t=T(i,j);const e=Math.min(i,j,M-i,M-j);if(e<1.2)continue;
     if(t==='water'||t==='path')continue; if(t==='sand'){ if(rnd()<.05&&free(i,j,.5))add(i,j,'reeds',.4); continue;}
     if(rnd()>.05)continue; if(!free(i,j,.55))continue;
     let r=rnd(),k='bush';for(const [nm,p] of med){if(r<p){k=nm;break}r-=p}
-    add(i,j,k,.5,{s:.8+rnd()*.5});}
+    add(i,j,k,.5,{s:.8+rnd()*.5});}};med1(9000);
+  // the new, bigger part of the forest. Its own random numbers, so the old part never changes
+  old=0;M=N;rnd=mulberry32(4242);
+  {const away=o=>{const t=T(o.i,o.j),tree=o.extra&&o.extra.house!==undefined;
+     if(o.f!=='lily'&&t==='water'&&!inMound(o.i,o.j))return true;if(t==='sand'&&o.f!=='reeds')return true;
+     if(tree&&(o.i>N0-2.5||o.j>N0-2.5)&&rnd()<.62)return true; // the old edge of the forest is not a wall any more
+     if(tree&&(front(o.i,o.j,POND,o.f==='pine'||o.f==='spruce'?18.5:13,5.5)||front(o.i,o.j,GLADE,7,3.6)))return true;
+     return segD(o.i,o.j,LOG.a,LOG.b)<1.5||(o.i>16.6&&o.i<19.5&&o.j>8.6&&o.j<12.4)};
+   for(let k=objs.length-1;k>=0;k--)if(away(objs[k])){const o=objs[k];objs.splice(k,1);const q=taken.findIndex(t=>t[3]===o);if(q>=0)taken.splice(q,1)}}
+  add(LOG.a[0]+.4,LOG.a[1],'slidelog',1.4);taken.push([20,10.1,1.6]);
+  add(GLADE[0]-.4,GLADE[1]+.2,'fallen',2);
+  for(const [a,b] of DENS){add(a,b,'rock',.8,{s:1.5,den:1});add(a-1.1,b+.5,'bush',.5,{s:1.35,den:1});add(a+.6,b-1.1,'bushb',.5,{s:1.2,den:1});add(a-1.2,b-1.1,'spruce',.7,{s:1.1});add(a+1.9,b-1.5,'oak',.8,{s:1.05});}
+  trees1(9000);med1(13500);
   // mushrooms near trees
   for(const o of objs.slice()){ if(!['oak','linden','elm','apple','pine','spruce','birch','snag','stump','log'].includes(o.f))continue; if(rnd()<.5)continue;
     const a=rnd()*6.28,d=.7+rnd()*.5,i=o.i+Math.cos(a)*d,j=o.j+Math.sin(a)*d; const t=T(i,j);if(t==='water'||t==='path'||t==='out')continue;
     if(free(i,j,.2))add(i,j,rnd()<.4?'amanita':rnd()<.6?'boletus':'chant',.2);}
   // reeds around pond edge & lilies
-  for(let n=0;n<1400;n++){const i=rnd()*N,j=rnd()*N;const t=T(i,j);
+  for(let n=0;n<3200;n++){const i=rnd()*N,j=rnd()*N;const t=T(i,j);if(segD(i,j,LOG.a,LOG.b)<1.3)continue;
     if(t==='water'){const d=pondD(i,j);if(d<.85&&d>.2&&rnd()<.035&&free(i,j,.4))add(i,j,'lily',.35)}
     if(t==='sand'&&rnd()<.25&&free(i,j,.45))add(i,j,'reeds',.4)}
   // small ground deco (not blocking)
   const small=[];
-  for(let n=0;n<4200;n++){const i=rnd()*N,j=rnd()*N;const t=T(i,j);const e=Math.min(i,j,N-i,N-j);if(e<1)continue;
+  for(let n=0;n<6300;n++){const i=rnd()*N,j=rnd()*N;const t=T(i,j);const e=Math.min(i,j,N-i,N-j);if(e<1)continue;
     if(t==='water'||t==='path'||t==='sand')continue;
     const r=rnd(); if(t==='meadow'&&r<.45)small.push({i,j,f:'flower'}); else if(r<.18)small.push({i,j,f:'tuft',dark:t==='dark'}); else if(t==='grass'&&r<.24)small.push({i,j,f:'flower'});}
   for(let k=0;k<5;k++)objs.push({i:14+rnd()*8,j:13+rnd()*8,f:'butterfly'});
@@ -369,8 +404,8 @@ function render(TH,opts={}){
     let [x,y]=toScreen(o.i,o.j);if(inPlateau(o.i,o.j))y-=E;const s=o.extra?o.extra.s:1;
     let sp=null,ax=0,ay=0,bx=x,by=y;
     if(GAME&&!FLAT.has(o.f)){let w=64,h=64;ax=32;ay=52;
-      if(TREE.has(o.f)){w=136;h=136;ax=68;ay=122}
-      if(o.f==='mountain'){[bx,by]=toScreen(0.55,34.7);w=240;h=130;ax=120;ay=96}
+      if(TREE.has(o.f)){w=136;h=136;ax=68;ay=122}if(o.f==='fallen'||o.f==='slidelog'){w=160;h=110;ax=70;ay=60}
+      if(o.f==='mountain'){[bx,by]=toScreen(...MTN);w=240;h=130;ax=120;ay=96}
       sp=document.createElement('canvas');sp.width=w;sp.height=h;ctx=sp.getContext('2d');ctx.translate(ax-bx,ay-by)}
     CUR=o;
     switch(o.f){case 'oak':case 'linden':case 'elm':case 'maple':case 'apple':broad(x,y,s,rnd,o.f,o.extra);break;case 'snag':snag(x,y,s,rnd);break;case 'spruce':pine(x,y,s,rnd,true);break;case 'pine':pine(x,y,s,rnd);break;case 'birch':birch(x,y,s,rnd);break;
@@ -379,10 +414,10 @@ function render(TH,opts={}){
       case 'amanita':amanita(x,y);break;case 'boletus':boletus(x,y);break;case 'chant':chanterelles(x,y,rnd);break;
       case 'reeds':reeds(x,y,rnd);break;case 'lily':lily(x,y,rnd);break;case 'can':can(x,y);break;case 'bottle':bottle(x,y);break;case 'bag':bag(x,y);break;
       case 'hedgehog':hedgehog(x,y);break;case 'squirrel':squirrel(x,y);break;case 'bird':bird(x,y);break;case 'butterfly':butterfly(x,y);break;
-      case 'sign':sign(x,y);break;case 'cave':cave(x,y);break;case 'mountain':{const [mx,my]=toScreen(0.55,34.7);mountain(mx,my,rnd);}break;case 'firepit':firepit(x,y);break;case 'tent':tent(x,y);break;case 'paper':paper(x,y);break;case 'oaknest':oaknest(x,y,s,rnd);break;case 'feeder':feeder(x,y);break;case 'tuft':tuft(x,y,rnd,o.dark);break;case 'flower':flower(x,y,rnd);break;}
+      case 'sign':sign(x,y);break;case 'cave':cave(x,y);break;case 'mountain':{const [mx,my]=toScreen(...MTN);mountain(mx,my,rnd);}break;case 'fallen':fallen(x,y,rnd);break;case 'slidelog':slidelog();break;case 'firepit':firepit(x,y);break;case 'tent':tent(x,y);break;case 'paper':paper(x,y);break;case 'oaknest':oaknest(x,y,s,rnd);break;case 'feeder':feeder(x,y);break;case 'tuft':tuft(x,y,rnd,o.dark);break;case 'flower':flower(x,y,rnd);break;}
     if(sp){ctx=baseCtx;const t=trim(sp);if(t)sprites.push({c:t.c,x:bx-ax+t.ox,y:by-ay+t.oy,d:o.i+o.j,f:o.f})}
-    if(GAME){if(TREE.has(o.f))trees.push({i:o.i,j:o.j,x,y,f:o.f==='oaknest'?'oak':o.f,s});
-      if(['bush','bushb','bushf','rock'].includes(o.f))hides.push({i:o.i,j:o.j,f:o.f})}
+    if(GAME){if(TREE.has(o.f))trees.push({i:o.i,j:o.j,x,y,f:o.f==='oaknest'?'oak':o.f,s,pic:sp&&sprites[sprites.length-1]});
+      if(['bush','bushb','bushf','rock'].includes(o.f))hides.push({i:o.i,j:o.j,f:o.f,den:o.extra&&o.extra.den})}
   }
   return {canvas:cv,toScreen,toTile,OX,OY,E,TH,hh,W,H,sprites,litter,trees,hides,nests:NESTS,cave:CAVE,camp:C};
 }

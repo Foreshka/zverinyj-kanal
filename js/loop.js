@@ -4,7 +4,7 @@
 const labelPool=[];
 function updLabels(){const box=$('labels');if(scene!=='forest'||!S){if(labelPool.length){box.innerHTML='';labelPool.length=0}return}
  const r=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect();let n=0;
- for(const a of ents){if(a.gone||a.kind==='bfly')continue;if(!(S.known[a.kind]||a.hurtBird))continue;if((a.kind==='tit'||a.kind==='robin')&&!a.hurtBird&&a!==hoverAnimal)continue;
+ for(const a of ents){if(a.gone||a.hide||a.kind==='bfly'||a.st==='nose'||a.st==='paw')continue;if(!(S.known[a.kind]||a.hurtBird))continue;if((a.kind==='tit'||a.kind==='robin')&&!a.hurtBird&&a!==hoverAnimal)continue;
   const [x,y,z]=entPos(a);const c=animalSprite(a);const lx=x-camX,ly=y-z-c.height-camY-3;if(lx<0||lx>VW||ly<8||ly>VH)continue;
   let el=labelPool[n];if(!el){el=document.createElement('div');el.className='lab';box.appendChild(el);labelPool.push(el)}n++;
   const txt=statusOf(a);if(el.textContent!==txt)el.textContent=txt;el.style.display='';el.classList.toggle('hurt',!!a.hurtBird);
@@ -23,7 +23,7 @@ function drawMenu(dt){const g=ctx;const [x,y]=scr(19,18);g.imageSmoothingEnabled
 
 /* ---------- fit & loop ---------- */
 function fit(){const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;
- let s=r.height/270;if(r.width/s<380)s=r.width/380;if(scene==='home')s=Math.min(r.width/372,r.height/250);
+ let s=r.height/270;if(r.width/s<380)s=r.width/380;if(scene==='home')s=Math.min(r.width/372,r.height/250);if(scene==='forest'&&MAP)s=zoomScale(r,s);
  VW=Math.round(r.width/s);VH=Math.round(r.height/s);if(MAP){VW=Math.min(VW,scene==='home'?VW:MAP.W);VH=Math.min(VH,scene==='home'?VH:MAP.H)}
  cv.width=VW;cv.height=VH;scale=s;cv.style.width=Math.round(VW*s)+'px';cv.style.height=Math.round(VH*s)+'px';ctx.imageSmoothingEnabled=false;if(MAP&&scene==='forest')clampCam();if(scene==='menu'&&!menuEnts.length)buildMenuEnts()}
 window.addEventListener('resize',()=>requestAnimationFrame(fit));
@@ -34,8 +34,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;nowS=now/100
   if(!down&&!drag&&(Math.abs(panV[0])>.15||Math.abs(panV[1])>.15)){camX-=panV[0];camY-=panV[1];panV[0]*=.9;panV[1]*=.9;clampCam()}
   for(const a of ents){if(a.gone)continue;a.pt+=dt;
    if(a.kind==='hog')upHog(a,dt);else if(a.kind==='sq')upSq(a,dt);else if(a.kind==='tit'||a.kind==='robin')upBird(a,dt);else if(a.kind==='bfly')upBfly(a,dt);
-   const fast=a.st==='run'||a.st==='flee'||a.st==='fly'||a.st==='thanks';a.ph=Math.floor(a.pt*(a.kind==='bfly'?(a.st==='nectar'?1.5:9):fast?10:a.kind==='cat'&&(a.st==='eat'||a.st==='grab'||a.st==='groom')?6:a.st==='play'?3:a.st==='walk'||a.st==='hop'||a.st==='goeat'?6:1.5))}
-  checkCat(dt);upTracks();ents=ents.filter(a=>!a.gone||a===cat);fx=fx.filter(f=>(f.t+=dt)<1.6);tripodTick(dt);
+   const rareA=a.kind==='otter'||a.kind==='fox',fast=a.st==='run'||a.st==='flee'||a.st==='fly'||a.st==='thanks';a.ph=Math.floor(a.pt*(rareA?({steal:9,run:9,shake:11,eat:3.5,feat:3.5,ograb:5,sniff:3,nose:3,roll:5,oplay:6,oplay1:6,fplay:3,duo:4,sit:1,nap:1,sun:1}[a.st]||6):a.kind==='bfly'?(a.st==='nectar'?1.5:9):fast?10:a.kind==='cat'&&(a.st==='eat'||a.st==='grab'||a.st==='groom')?6:a.st==='play'?3:a.st==='walk'||a.st==='hop'||a.st==='goeat'?6:1.5))}
+  checkCat(dt);upRare(dt);upTracks();ents=ents.filter(a=>!a.gone);fx=fx.filter(f=>(f.t+=dt)<1.6);tripodTick(dt);
   drawWorld(ctx,camX,camY,VW,VH,{clues:1});
   if(shotPending){takeShot(shotPending);shotPending=null}
   drawPointer();
@@ -45,7 +45,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;nowS=now/100
   const idle=nowS-lastPan>6&&!modalKind&&!drag;['hL','hR','hU','hD'].forEach(id=>{const el=$(id);let can=idle;if(id==='hL')can&&=camX>2;if(id==='hR')can&&=camX<MAP.W-VW-2;if(id==='hU')can&&=camY>2;if(id==='hD')can&&=camY<MAP.H-VH-2;el.classList.toggle('on',!!can)});
   updLabels();}
  else if(scene==='home'&&S){if(hoverObj)hoverT+=dt;upHero(dt);drawRoom()}
- if(S){tickViews(dt);achTick();if(liveVid&&modalKind==='pc'){const el=$('liveV'),v=S.videos.find(q=>q.id===liveVid);if(el&&v)el.textContent=fmt(v.views)}
+ if(S){tickViews(dt);achTick();hintTick(dt);if(liveVid&&modalKind==='pc'){const el=$('liveV'),v=S.videos.find(q=>q.id===liveVid);if(el&&v)el.textContent=fmt(v.views)}
   saveT+=dt;if(saveT>2){saveT=0;tickSP();if(dirty)save();hud()}}
  cuTick(dt);requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save()});

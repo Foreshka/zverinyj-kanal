@@ -1,7 +1,7 @@
 /* Рисунок комнаты: стены, мебель и её места (LAY) */
 'use strict';
 // Isometric hero room mockup renderer
-const LAY={map:.25,shelf:4.4,pet:[10.6,8.6]}; // places along the door wall (j) and the pet bed
+const LAY={map:.25,shelf:4.4,pet:[10.6,8.6],ward:8.72}; // places along the door wall (j) and the pet bed
 function renderRoom(TH,opts={}){
   const hh=TH/2, vs=Math.sqrt(1-(TH/32)**2)/0.866;
   const NI=12,NJ=10,WH=Math.round(78*vs);
@@ -97,8 +97,12 @@ function renderRoom(TH,opts={}){
     // sleeping kitten placeholder
     if(!opts.game){E(x+1,y-8,6,3,'#7a7a80');E(x-5,y-9,3,3,'#8a8a90');P(x-7,y-12,'#7a7a80');P(x-4,y-12,'#7a7a80');P(x-6,y-9,'#2a2a2a');P(x-4,y-9,'#2a2a2a');R(x+6,y-7,4,1,'#6a6a70')}});
   // plant in corner by door
-  add(9.0,()=>{box(0.5,8.9,0.7,0.7,0,9,['#5a3418','#c0603a','#a0512e']);const [x,y]=S(.85,9.25,9);
+  add(14.6,()=>{box(11.1,3.3,0.7,0.7,0,9,['#5a3418','#c0603a','#a0512e']);const [x,y]=S(11.45,3.65,9);
     for(let k=0;k<14;k++){const a=-Math.PI/2+(k-6.5)*.22,l=8+(k%4)*3;for(let t=0;t<l;t++)P(x+Math.cos(a)*t,y+Math.sin(a)*t*.9,t>l-3?'#7cc25e':k%2?'#3f8a3a':'#56a447')}});
+  // wardrobe in the corner by the door
+  add(10.2,()=>{const j=LAY.ward;box(0.1,j,0.9,1.25,0,50,['#b8814e','#6f4526','#95633a']);const f=(a,b,z0,z1,c)=>poly([S(1.0,j+a,z0),S(1.0,j+b,z0),S(1.0,j+b,z1),S(1.0,j+a,z1)],c);
+    f(.08,.58,4,46,'#a9733f');f(.67,1.17,4,46,'#a9733f');f(.16,.5,27,43,'#7f5230');f(.75,1.09,27,43,'#7f5230');f(.16,.5,7,23,'#7f5230');f(.75,1.09,7,23,'#7f5230');
+    for(const a of [.53,.72]){const [x,y]=S(1.0,j+a,25);R(x-1,y-1,2,3,'#ffd36b')}});
   // floor lamp
   add(5.3,()=>{const [x,y]=S(4.8,0.6);R(x-3,y-1,7,2,'#3a2a20');R(x,y-40,1,40,'#3a2a20');for(let r=0;r<8;r++)R(x-3-Math.floor(r/2),y-48+r,7+Math.floor(r/2)*2,1,r%2?'#ffd36b':'#f0c050');ctx.globalAlpha=.18;for(let r=0;r<16;r++)R(x-8-r,y-40+r*2,16+r*2,2,'#fff2a0');ctx.globalAlpha=1});
   // hero (more detailed placeholder): blogger with camera

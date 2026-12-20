@@ -3,6 +3,7 @@
 /* stroke — сколько точек провести рукой, чтобы животному стало приятно, joy — сколько секунд видны сердечки (и можно снять фото),
    healJoy — то же после лечения, reach — как близко к ранке надо отпустить лекарство */
 const CU={stroke:48,joy:3.5,healJoy:5,reach:30};
+let wantMed=0; // не хватило лекарств: магазин откроется сразу на «Медицине»
 let cu=null; // открытое окно: {a, kind, t, joy, hearts, hand, …}
 
 function careM(a,kind){
@@ -16,11 +17,15 @@ function healed(a,vet){S.hurt=null;closeModal();SND.play('heal');if(vet){a.gone=
 /* ---------- text and buttons under the picture ---------- */
 function cuTools(){const el=$('cuBody'),h=S.hurt;if(!cu||!el)return;const q=id=>el.querySelector('#'+id);
  if(cu.done){el.innerHTML=`<p>${t('healWin')}</p>`;return}
+ if(cu.kind==='care'&&cu.a.kind==='otter'){el.innerHTML=`<p>${t('careHow')}</p><div class="tools"><button id="cB" class="${cu.brush?'go':''}" aria-pressed="${!!cu.brush}">🧺 ${t('towel')}</button><button id="cP">🐾 ${t('holdPaw')}</button></div>`;
+  q('cB').onclick=()=>{cu.brush=cu.brush?0:1;SND.play('click');cuTools()};q('cP').onclick=()=>{cu.hold=cu.t+3;cu.zone='back';SND.play('squeak');cuJoy()};return}
+ if(cu.kind==='care'&&cu.a.kind==='fox'){el.innerHTML=`<p>${t('careHow')}</p><div class="tools"><button id="cB" class="${cu.brush?'go':''}" aria-pressed="${!!cu.brush}">🪮 ${t('brushTail')}</button><button id="cW">🧣 ${t(S.fox.scarf?'scarfOff':'scarfOn')}</button></div>`;
+  q('cB').onclick=()=>{cu.brush=cu.brush?0:1;SND.play('click');cuTools()};q('cW').onclick=()=>{S.fox.scarf=S.fox.scarf?0:1;SND.play('yip');cuJoy();saveSoon();cuTools()};return}
  if(cu.kind==='care'){el.innerHTML=`<p>${t('careHow')}</p><div class="tools"><button id="cB" class="${cu.brush?'go':''}" aria-pressed="${!!cu.brush}">🪮 ${t('brush')}</button><button id="cW">🎀 ${t(S.cat.bow?'bowOff':'bowOn')}</button></div>`;
   q('cB').onclick=()=>{cu.brush=cu.brush?0:1;SND.play('click');cuTools()};
   q('cW').onclick=()=>{S.cat.bow=S.cat.bow?0:1;SND.play('meow');cuJoy();saveSoon();cuTools()};return}
  if(h.sev==='light'){const btn=(k,f)=>{const n=S.inv[k]||0;return`<div class="cuTool ${h[f]||!n?'off':''}" data-k="${k}"><img src="${iconURL(k)}" alt=""><span>${esc(itemName(k))}${h[f]?' ✔':` ×${n}`}</span></div>`};
-  const need=(!h.ant&&!S.inv.antiseptic)||(!h.ban&&!S.inv.bandage);
+  const need=(!h.ant&&!S.inv.antiseptic)||(!h.ban&&!S.inv.bandage);if(need)wantMed=1;
   el.innerHTML=`<p>${t('healHow')}</p><div class="tools">${btn('antiseptic','ant')}${btn('bandage','ban')}</div>${need?`<p class="hint">${t('needShop')}</p>`:''}`;
   el.querySelectorAll('.cuTool:not(.off)').forEach(d=>d.addEventListener('pointerdown',e=>cuGrab(e,d.dataset.k)));return}
  el.innerHTML=`<p>${t('heavyHow')}</p><div class="btns"><button class="go" id="uV">${t('vet',{n:VET})}</button>${h.nest?'':`<button id="uN">${t('toNest')}</button>`}</div>${h.nest?`<p class="hint">${t('inNest')}</p>`:''}`;
@@ -37,12 +42,12 @@ function cuBind(){const c=cu.c;
  const up=e=>{if(!cu)return;cu.press=0;if(e.pointerType!=='mouse')cu.hand=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
  c.addEventListener('pointerleave',()=>{if(cu&&!cu.press)cu.hand=null});
  $('cuShot').onclick=cuPhoto}
-function cuJoy(sec){const c=cu;if(c.t>c.joy||c.t-c.shotAt>1.5)c.shot=0;c.joy=c.t+(sec||CU.joy);if(c.kind==='care'&&c.t-c.purrAt>1.6){c.purrAt=c.t;SND.play('purr')}}
+function cuJoy(sec){const c=cu;if(c.t>c.joy||c.t-c.shotAt>1.5)c.shot=0;c.joy=c.t+(sec||CU.joy);if(c.kind==='care'&&c.t-c.purrAt>1.6){c.purrAt=c.t;SND.play({otter:'squeak',fox:'yip'}[c.a.kind]||'purr')}}
 
 /* ---------- photo while the hearts are visible ---------- */
-function cuPhoto(){if(!cu||cu.t>cu.joy||cu.shot)return;SND.play('shutter');if(S.clips.length>=12){toast(t('memFull'),2600);return}
+function cuPhoto(){if(!cu||cu.t>cu.joy||cu.shot)return;SND.play('shutter');if(S.clips.length>=memMax()){toast(t('memFull'),2600);return}
  const a=cu.a,full=mk(CUW,CUH),th=mk(160,96);cuDraw(full.getContext('2d'),true);const x=th.getContext('2d');x.drawImage(full,0,0,160,96);
- const v=AN[a.kind].rar*BV.happy*1.2*(a.hurtBird?1.6:1)*(a.kind==='cat'&&S.cat.bow?1.1:1);
+ const v=shotV(a.kind,'happy')*1.2*(a.hurtBird?1.6:1)*(a.kind==='cat'&&S.cat.bow?1.1:1);
  cu.shot=1;cu.shotAt=cu.t;cu.flash=cu.t+.25;addClip({a,st:'happy',v},th.toDataURL('image/jpeg',.86),0)}
 
 /* ---------- medicine is dragged onto the wound ---------- */
@@ -71,9 +76,9 @@ function cuTick(dt){const c=cu;if(!c)return;c.t+=dt;const joy=c.t<c.joy;if(c.t-(
 function cuDraw(g,photo){const c=cu,joy=c.t<c.joy,T0=c.t;g.imageSmoothingEnabled=false;g.drawImage(cuBg(),0,0);
  g.fillStyle='rgba(20,50,16,.35)';const sh=(x,y,w,h)=>{for(let q=-h;q<=h;q++){const r=w*Math.sqrt(1-(q/h)**2)|0;g.fillRect(x-r,y+q,r*2,1)}};
  if(c.kind==='care'){sh(128,130,84,6);const hz=joy?3.4:1.3,sw=Math.round(Math.sin(T0*hz)*3),up=c.up>.5?1:0,br=Math.round(Math.sin(T0*1.9)*.5+.5),arch=joy&&c.zone==='back'?4:0;
-  g.drawImage(cuCatTail(sw,up),184,-(joy&&c.zone==='tail'?2:0));g.drawImage(cuCatBody(),0,0,CUW,CUH,0,-br-arch,CUW,CUH+br+arch);
+  const A=CUPART[c.a.kind]||CUPART.cat;g.drawImage(A.tail(sw,up),184,-(joy&&c.zone==='tail'?2:0));g.drawImage(A.body(),0,0,CUW,CUH,0,-br-arch,CUW,CUH+br+arch);
   const eyes=joy?'happy':c.blink<0||(c.stroke>14)?'half':'open',hx=22+Math.round(c.lean),hy=10-br+(joy?Math.round(Math.sin(T0*5)*1):0);
-  g.drawImage(cuCatHead(eyes,c.up>.3?1:0),hx,hy);if(S.cat.bow)g.drawImage(cuBow(),hx+39,hy+12)}
+  if(c.a.kind==='fox'&&S.fox.scarf)g.drawImage(cuScarf(),40+Math.round(c.lean*.5),80-br);g.drawImage(A.head(eyes,c.up>.3?1:0),hx,hy);if(c.hold>T0&&c.a.kind==='otter')cuHold(g,clamp(Math.min((T0-c.hold+3)*4,(c.hold-T0)*4),0,1)+Math.sin(T0*6)*.1);if(c.a.kind==='cat'&&S.cat.bow)g.drawImage(cuBow(),hx+39,hy+12)}
  else{const h=S.hurt||{},kd=c.a.kind,heavy=c.sev==='heavy',bob=joy?Math.abs(Math.round(Math.sin(T0*9)*3)):Math.round(Math.sin(T0*2)*.5+.5);sh(116,132,56,5);
   if(c.a.nest)g.drawImage(cuNest(),42,100);else cuLegs(g,c.bandaged);
   g.drawImage(cuBirdBody(kd,heavy?1:joy?2+((T0*7|0)%2):0),0,-10-bob);g.drawImage(cuBirdHead(kd,joy?'happy':c.blink<0?'shut':'sad'),108,10-bob+(joy?0:2));
@@ -82,5 +87,5 @@ function cuDraw(g,photo){const c=cu,joy=c.t<c.joy,T0=c.t;g.imageSmoothingEnabled
  for(const s of c.sparks)if(s.t>0){g.globalAlpha=1-s.t/.7;g.fillStyle='#ffffff';g.fillRect(s.x-2|0,(s.y-s.t*14)|0,5,1);g.fillRect(s.x|0,(s.y-s.t*14-2)|0,1,5)}
  for(const h of c.hearts){g.globalAlpha=clamp((1.5-h.t)*1.6,0,1);const q=heartS();g.drawImage(q,Math.round(h.x+Math.sin(h.t*5+h.x)*3),Math.round(h.y-h.t*20),q.width*h.s,q.height*h.s)}g.globalAlpha=1;
  if(photo)return;
- if(c.kind==='care'&&c.hand)g.drawImage(cuHand(c.brush),Math.round(c.hand.x-16),Math.round(c.hand.y-(c.brush?6:10)));
+ if(c.kind==='care'&&c.hand)g.drawImage(c.brush&&c.a.kind==='otter'?cuTowel():cuHand(c.brush),Math.round(c.hand.x-16),Math.round(c.hand.y-(c.brush?6:10)));
  if(c.flash>T0){g.globalAlpha=(c.flash-T0)*3.4;g.fillStyle='#fff';g.fillRect(0,0,CUW,CUH);g.globalAlpha=1}}

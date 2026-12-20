@@ -2,8 +2,9 @@
 'use strict';
 /* r — радиус вокруг места появления (в клетках), step — длина шага в точках (вбок, вверх-вниз), gap — секунд между парами отпечатков, max — сколько видно сразу,
    len — отпечатков в одной цепочке, hold — сколько держатся последние, pause — пауза перед новой цепочкой,
-   tailShow и tailWait — сколько хвостик виден и сколько его ждать, tailSize — размеры хвостика */
-const TRK={r:2.8,step:[15,11],gap:1.3,max:4,len:10,hold:2.4,pause:[1,2.5],tailShow:[1.3,2],tailWait:[4,8],tailSize:[.75,1,1.35]};
+   tailShow и tailWait — сколько хвостик виден и сколько его ждать, tailSize — размеры хвостика,
+   dirtyPause и dirtyTail — паузы, пока в лесу лежит мусор */
+const TRK={r:2.8,step:[15,11],gap:1.3,max:4,len:10,hold:2.4,pause:[1,2.5],tailShow:[1.3,2],tailWait:[4,8],tailSize:[.75,1,1.35],dirtyPause:[15,20],dirtyTail:[12,20]};
 let trk=null,solidPx=null;
 
 /* ---------- open ground: pixels not covered by trees, bushes, stones ---------- */
@@ -42,10 +43,10 @@ function findTail(sp,prev){const size=pick(TRK.tailSize),c=tailS(size),px=c.getC
 
 /* ---------- timing ---------- */
 const stepAt=k=>(k>>1)*TRK.gap+(k%2)*.35;
-function upTracks(){if(!cluesOn()){trk=null;return}const sp=S.cat.spot;
+function upTracks(){if(!cluesOn()){trk=null;return}const sp=S.cat.spot,dirty=S.world.trash.length>0;
  if(!trk||trk.sp!==sp)trk={sp,trail:[],end:0,tail:null,tailNext:nowS+rand(1.5,4)};
- if(nowS>=trk.end){const n=(trk.trail=makeTrail(sp,trk.trail[0])).length;trk.t0=nowS;trk.end=nowS+(n?stepAt(n-1)+TRK.hold:0)+rand(...TRK.pause)}
- if(trk.tail&&nowS>=trk.tail.t1){trk.lastTail=trk.tail;trk.tail=null;trk.tailNext=nowS+rand(...TRK.tailWait)}
+ if(nowS>=trk.end){const n=(trk.trail=makeTrail(sp,trk.trail[0])).length;trk.t0=nowS;trk.end=nowS+(n?stepAt(n-1)+TRK.hold:0)+rand(...(dirty?TRK.dirtyPause:TRK.pause))}
+ if(trk.tail&&nowS>=trk.tail.t1){trk.lastTail=trk.tail;trk.tail=null;trk.tailNext=nowS+rand(...(dirty?TRK.dirtyTail:TRK.tailWait))}
  if(!trk.tail&&nowS>=trk.tailNext){const q=findTail(sp,trk.lastTail);if(q)trk.tail={...q,t0:nowS,t1:nowS+rand(...TRK.tailShow)};else trk.tailNext=nowS+4}}
 // prints on the map right now: [{x,y,a,alpha}]; an old print is gone by the moment a new one appears
 function visiblePrints(){if(!trk||trk.t0==null)return[];const tr=trk.trail,n=tr.length,age=nowS-trk.t0,out=[];
